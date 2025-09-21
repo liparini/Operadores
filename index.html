@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Quiz de Operadores Interativo</title>
+<style>
+body { font-family: Arial; background: #f7f7f7; margin:0; padding:0; }
+h1,h2 { text-align:center; color:#333; }
+#quiz-section { display:none; max-width:700px; margin:20px auto; padding:20px; background:#fff; border-radius:10px; }
+.card { background:#fff; padding:20px; margin:15px auto; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1);}
+.operadores { display:flex; flex-wrap:wrap; gap:15px; justify-content:center; margin-bottom:20px;}
+.box { flex:1 1 200px; padding:15px; border-radius:10px; color:#fff;}
+.arit { background:#007acc;}
+.rel { background:#6f42c1;}
+.log { background:#f39c12;}
+.questao { margin-bottom:15px; padding:10px; background:#eee; border-radius:6px; }
+.opcao { display:block; margin:5px 0; padding:8px; color:white; border-radius:4px; cursor:pointer; font-weight:bold; transition:0.3s; }
+.opcao:hover { opacity:0.8; }
+input[type="radio"] { display:none; }
+.opcao.arit-opcao { background:#007acc; }
+.opcao.rel-opcao { background:#6f42c1; }
+.opcao.log-opcao { background:#f39c12; }
+.opcao.selecionada { border:3px solid #000; animation: pulsar 1s infinite; }
+.opcao.correta { border:3px solid green !important; background-color:#28a745aa; }
+.opcao.errada { border:3px solid red !important; background-color:#ff4444aa; }
+@keyframes pulsar {0%{transform:scale(1);}50%{transform:scale(1.05);}100%{transform:scale(1);}}
+.pulse { animation: pulse 0.4s ease; }
+@keyframes pulse {0%{transform:scale(1);}50%{transform:scale(1.1);}100%{transform:scale(1);}}
+button { padding:10px 15px; margin-top:10px; border:none; border-radius:6px; font-size:16px; cursor:pointer; }
+#btn-next, #btn-restart { background:#007acc; color:white; margin-top:15px; display:none;}
+#resultado { margin-top:15px; font-weight:bold; font-size:18px; text-align:center;}
+#explicacao { margin-top:10px; font-size:14px; color:#333; background:#f1f1f1; padding:8px; border-radius:6px; display:none;}
+#progress-container { width:100%; background:#ddd; border-radius:10px; margin-top:15px; height:25px; overflow:hidden;}
+#progressBar { height:100%; width:0%; text-align:center; line-height:25px; color:white; font-weight:bold; transition:width 0.6s ease; background-size:200% 200%; background-image:linear-gradient(270deg,#ff0000,#ff9900,#33cc33,#3399ff); animation:shine 3s linear infinite;}
+@keyframes shine {0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+#inicio { max-width:400px; text-align:center; margin:100px auto; padding:40px; background: linear-gradient(135deg, #007acc, #00c6ff); color:white; border-radius:12px;}
+#inicio input { width:80%; padding:12px 15px; border-radius:8px; border:none; font-size:16px; margin-bottom:20px; }
+#inicio button { background:#ff9900; color:white; padding:12px 25px; border-radius:8px; font-size:16px; cursor:pointer;}
+.summary-card { margin-bottom:10px; padding:10px; border-radius:6px; border-left:6px solid #007acc; background:#fafafa;}
+.summary-correct { border-left-color:#28a745; }
+.summary-incorrect { border-left-color:#ff4444; }
+.summary-title { font-weight:bold; }
+</style>
+</head>
+<body>
+
+<h1>Quiz de Operadores</h1>
+
+<div id="inicio">
+  <input type="text" id="nome" placeholder="Digite seu nome">
+  <button id="btn-start">Começar Quiz</button>
+</div>
+
+<div id="quiz-section">
+
+  <div class="card">
+    <h2>Resumo dos Operadores</h2>
+    <div class="operadores">
+      <div class="box arit">
+        <h3>➕ Aritméticos</h3>
+        <ul>
+          <li>+ : soma</li>
+          <li>- : subtração</li>
+          <li>* : multiplicação</li>
+          <li>/ : divisão</li>
+          <li>% : resto da divisão</li>
+        </ul>
+      </div>
+      <div class="box rel">
+        <h3>⚖️ Relacionais</h3>
+        <ul>
+          <li>== : igual</li>
+          <li>!= : diferente</li>
+          <li>&gt; : maior</li>
+          <li>&lt; : menor</li>
+          <li>&gt;= : maior ou igual</li>
+          <li>&lt;= : menor ou igual</li>
+        </ul>
+      </div>
+      <div class="box log">
+        <h3>🔗 Lógicos</h3>
+        <ul>
+          <li>&& (E lógico) : verdadeiro se ambas condições forem verdadeiras.</li>
+          <li>|| (OU lógico) : verdadeiro se pelo menos uma condição for verdadeira.</li>
+          <li>! (NÃO lógico) : inverte o valor lógico.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="questao-container" class="card"></div>
+  <div id="explicacao"></div>
+  <button id="btn-next">Próxima</button>
+  <button id="btn-restart">Reiniciar Quiz</button>
+
+  <div id="resultado"></div>
+  <div id="progress-container">
+    <div id="progressBar">0/20</div>
+  </div>
+</div>
+
+<audio id="som-correto" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+<audio id="som-erro" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+
+const questoes=[
+{pergunta:"1) Qual operador usamos para calcular o resto da divisão?", op:["%","/"], tipo:"arit", resp:"%", exp:"O operador % retorna o resto da divisão."},
+{pergunta:"2) Qual operador retorna verdadeiro se duas condições forem verdadeiras?", op:["&&","||"], tipo:"log", resp:"&&", exp:"&& retorna verdadeiro se ambas condições forem verdadeiras."},
+{pergunta:"3) Qual operador relacional verifica se dois valores são diferentes?", op:["!=","=="], tipo:"rel", resp:"!=", exp:"!= retorna verdadeiro se os valores forem diferentes."},
+{pergunta:"4) O que resulta 10 / 2?", op:["5","20"], tipo:"arit", resp:"5", exp:"10 / 2 resulta 5."},
+{pergunta:"5) O que resulta 7 % 3?", op:["1","2"], tipo:"arit", resp:"1", exp:"7 % 3 retorna 1."},
+{pergunta:"6) O que significa 8 > 6?", op:["true","false"], tipo:"rel", resp:"true", exp:"8 > 6 é verdadeiro."},
+{pergunta:"7) Qual operador soma dois valores?", op:["+","*"], tipo:"arit", resp:"+", exp:"+ soma dois valores."},
+{pergunta:"8) O que significa 5 == 2?", op:["false","true"], tipo:"rel", resp:"false", exp:"5 == 2 é falso."},
+{pergunta:"9) O que resulta !(4 < 2)?", op:["true","false"], tipo:"log", resp:"true", exp:"!(4 < 2) inverte false para true."},
+{pergunta:"10) Qual operador significa 'OU lógico'?", op:["||","&&"], tipo:"log", resp:"||", exp:"|| significa OU lógico."},
+{pergunta:"11) O que significa 6 <= 6?", op:["true","false"], tipo:"rel", resp:"true", exp:"6 <= 6 é verdadeiro."},
+{pergunta:"12) Qual é o resultado de 3 * 4?", op:["12","7"], tipo:"arit", resp:"12", exp:"3 * 4 = 12."},
+{pergunta:"13) Verdadeiro ou falso: 7>3 && 2<5", op:["true","false"], tipo:"log", resp:"true", exp:"7>3 && 2<5 = true."},
+{pergunta:"14) Qual operador faz subtração?", op:["-","+"], tipo:"arit", resp:"-", exp:"- é operador de subtração."},
+{pergunta:"15) Verdadeiro ou falso: 9 != 9", op:["false","true"], tipo:"rel", resp:"false", exp:"9 != 9 é falso."},
+{pergunta:"16) Resultado de 2 + 3 * 2?", op:["8","10"], tipo:"arit", resp:"8", exp:"2 + 3*2 = 8."},
+{pergunta:"17) Verdadeiro ou falso: 15 >= 20", op:["false","true"], tipo:"rel", resp:"false", exp:"15 >= 20 é falso."},
+{pergunta:"18) Qual operador inverte valor lógico?", op:["!","&&"], tipo:"log", resp:"!", exp:"! inverte valor lógico."},
+{pergunta:"19) Qual operador representa multiplicação?", op:["*","-"], tipo:"arit", resp:"*", exp:"* representa multiplicação."},
+{pergunta:"20) Verdadeiro ou falso: 4<2 || 10>3", op:["true","false"], tipo:"log", resp:"true", exp:"4<2 || 10>3 = true."}
+];
+
+function shuffle(array){for(let i=array.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[array[i],array[j]]=[array[j],array[i]];}return array;}
+
+let indice=0, acertos=0;
+let questoesEmbaralhadas = shuffle([...questoes]);
+let respostasAluno = [];
+const questaoContainer=document.getElementById("questao-container");
+const explicacaoDiv=document.getElementById("explicacao");
+const progress=document.getElementById("progressBar");
+const btnNext=document.getElementById("btn-next");
+const btnRestart=document.getElementById("btn-restart");
+const somCorreto = document.getElementById("som-correto");
+const somErro = document.getElementById("som-erro");
+
+function mostrarQuestao(){
+  explicacaoDiv.style.display="none"; 
+  btnNext.style.display="none"; 
+  questaoContainer.innerHTML="";
+
+  if(indice >= questoesEmbaralhadas.length){
+    mostrarResumo();
+    return;
+  }
+
+  const q = questoesEmbaralhadas[indice];
+  let ops = shuffle([...q.op]);
+  let html = `<p>${q.pergunta}</p>`;
+  ops.forEach(opc=>{
+    html += `<label><input type="radio" name="resp" value="${opc}"><span class="opcao ${q.tipo}-opcao">${opc}</span></label>`;
+  });
+  questaoContainer.innerHTML = html;
+
+  const radios = document.getElementsByName("resp");
+  radios.forEach(r=>{
+    r.addEventListener("change", function(){
+      radios.forEach(rad => rad.nextElementSibling.classList.remove("selecionada","correta","errada","pulse"));
+      radios.forEach(rad => { if(rad.checked) rad.nextElementSibling.classList.add("selecionada"); });
+
+      const respSelecionada = Array.from(radios).find(rad=>rad.checked).value;
+      respostasAluno[indice] = respSelecionada;
+
+      radios.forEach(rad => rad.disabled = true); // bloqueia alterações
+
+      if(respSelecionada === q.resp){
+        acertos++;
+        radios.forEach(rad => { if(rad.value===q.resp){ rad.nextElementSibling.classList.add("correta","pulse"); somCorreto.currentTime=0; somCorreto.play(); }});
+      } else {
+        radios.forEach(rad=>{
+          if(rad.value===q.resp) rad.nextElementSibling.classList.add("correta");
+          if(rad.checked && rad.value!==q.resp){ rad.nextElementSibling.classList.add("errada","pulse"); somErro.currentTime=0; somErro.play(); }
+        });
+      }
+
+      explicacaoDiv.innerHTML = `<b>Explicação:</b> ${q.exp}`;
+      explicacaoDiv.style.display = "block";
+      btnNext.style.display = "inline-block";
+      progress.style.width = ((indice+1)/questoesEmbaralhadas.length*100)+"%";
+      progress.innerText = (indice+1)+"/"+questoesEmbaralhadas.length;
+    });
+  });
+}
+
+btnNext.addEventListener("click", function(){
+  indice++;
+  mostrarQuestao();
+});
+
+btnRestart.addEventListener("click", function(){
+  indice=0; acertos=0; respostasAluno=[];
+  questoesEmbaralhadas = shuffle([...questoes]);
+  progress.style.width="0%"; progress.innerText="0/"+questoesEmbaralhadas.length;
+  mostrarQuestao();
+});
+
+function mostrarResumo() {
+  questaoContainer.innerHTML = "";
+  explicacaoDiv.style.display = "none";
+  btnNext.style.display = "none";
+  btnRestart.style.display = "inline-block";
+
+  let nome = document.getElementById('nome').value;
+  let resumoHTML = `<h2>${nome}, você acertou ${acertos} de ${questoesEmbaralhadas.length}</h2>`;
+  questaoContainer.innerHTML = resumoHTML;
+
+  questoesEmbaralhadas.forEach((q, i) => {
+    const correta = q.resp;
+    const escolhida = respostasAluno[i];
+    const corretaOuErrada = (escolhida === correta) ? "summary-correct" : "summary-incorrect";
+
+    const card = document.createElement("div");
+    card.className = "summary-card " + corretaOuErrada;
+    card.innerHTML = `
+      <div class="summary-title">${i+1}) ${q.pergunta}</div>
+      <div>Sua resposta: ${escolhida ? escolhida : "<i>não respondeu</i>"}</div>
+      <div>Resposta correta: ${correta}</div>
+      <div>Explicação: ${q.exp}</div>
+    `;
+    questaoContainer.appendChild(card);
+  });
+
+  // Scroll para o topo do resumo
+  questaoContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.getElementById("btn-start").addEventListener("click", function(){
+  const nome=document.getElementById('nome').value.trim();
+  if(nome===""){ alert("Digite seu nome!"); return; }
+  document.getElementById('inicio').style.display="none";
+  document.getElementById('quiz-section').style.display="block";
+  indice=0; acertos=0; respostasAluno=[];
+  progress.style.width="0%"; progress.innerText="0/"+questoesEmbaralhadas.length;
+  mostrarQuestao();
+});
+});
+</script>
+</body>
+</html>
